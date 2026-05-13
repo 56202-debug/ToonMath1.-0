@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#0d0d1a"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="MathAI"/>
+<meta name="description" content="NSC 2026 Smart Math Calculator with AI"/>
+<title>MathAI — NSC 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #080810;
+  --surface: #0f1020;
+  --surface2: #161830;
+  --border: rgba(138,92,255,0.18);
+  --accent: #8a5cff;
+  --accent2: #ff6b9d;
+  --accent3: #00d4aa;
+  --text: #f0eeff;
+  --text2: rgba(240,238,255,0.55);
+  --text3: rgba(240,238,255,0.25);
+  --glow: rgba(138,92,255,0.3);
+  --radius: 20px;
+  --radius-sm: 12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--bg);}
+body{font-family:'Outfit',sans-serif;color:var(--text);display:flex;flex-direction:column;max-width:480px;margin:0 auto;position:relative;}
+
+/* Animated background */
+.bg-orbs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);animation:orbFloat 8s ease-in-out infinite;}
+.orb1{width:300px;height:300px;background:rgba(138,92,255,0.12);top:-100px;left:-100px;animation-delay:0s;}
+.orb2{width:250px;height:250px;background:rgba(255,107,157,0.08);bottom:-80px;right:-80px;animation-delay:-3s;}
+.orb3{width:200px;height:200px;background:rgba(0,212,170,0.08);top:40%;left:30%;animation-delay:-5s;}
+@keyframes orbFloat{0%,100%{transform:translate(0,0);}33%{transform:translate(30px,-20px);}66%{transform:translate(-20px,30px);}
+
+/* Header */
+.header{position:relative;z-index:10;padding:16px 20px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 16px var(--glow);}
+.logo-text{font-size:18px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.logo-sub{font-size:9px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-top:-2px;}
+.tab-switch{display:flex;background:var(--surface2);border-radius:30px;padding:3px;gap:2px;border:1px solid var(--border);}
+.tab-btn{padding:6px 14px;border-radius:24px;border:none;background:transparent;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;transition:all 0.25s;letter-spacing:0.5px;}
+.tab-btn.active{background:linear-gradient(135deg,var(--accent),#6a3ddd);color:#fff;box-shadow:0 2px 12px var(--glow);}
+
+/* Main content */
+.main{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;z-index:5;padding:16px 16px 100px;}
+.main::-webkit-scrollbar{display:none;}
+
+/* Calculator Tab */
+.calc-display{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px;position:relative;overflow:hidden;}
+.calc-display::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);}
+.calc-expr{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text3);text-align:right;min-height:18px;margin-bottom:6px;letter-spacing:0.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.calc-number{font-family:'JetBrains Mono',monospace;font-size:46px;font-weight:500;text-align:right;color:var(--text);line-height:1;transition:font-size 0.2s;text-shadow:0 0 30px rgba(138,92,255,0.4);}
+.calc-number.small{font-size:28px;}
+.calc-memory{font-size:10px;color:var(--accent);text-align:left;margin-top:8px;letter-spacing:1px;}
+
+.btn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px;}
+.btn-grid-5{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px;}
+
+.calc-btn{
+  aspect-ratio:1;border:none;border-radius:var(--radius-sm);cursor:pointer;
+  font-family:'Outfit',sans-serif;font-size:18px;font-weight:500;
+  transition:all 0.15s;position:relative;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+}
+.calc-btn::after{content:'';position:absolute;inset:0;background:white;opacity:0;transition:opacity 0.1s;}
+.calc-btn:active::after{opacity:0.1;}
+.calc-btn.num{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.calc-btn.op{background:rgba(138,92,255,0.12);color:var(--accent);border:1px solid rgba(138,92,255,0.25);}
+.calc-btn.fn{background:rgba(255,107,157,0.1);color:var(--accent2);border:1px solid rgba(255,107,157,0.2);font-size:13px;}
+.calc-btn.eq{background:linear-gradient(135deg,var(--accent),#6a3ddd);color:#fff;border:none;box-shadow:0 4px 20px var(--glow);font-size:22px;}
+.calc-btn.clear{background:rgba(255,80,80,0.1);color:#ff6b6b;border:1px solid rgba(255,80,80,0.2);}
+.calc-btn.zero{grid-column:span 2;aspect-ratio:auto;padding:0 24px;height:58px;justify-content:flex-start;}
+
+.sci-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:14px;}
+.sci-label{font-size:9px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;}
+.sci-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;}
+.sci-btn{padding:10px 4px;border:1px solid rgba(0,212,170,0.2);background:rgba(0,212,170,0.06);color:var(--accent3);font-size:11px;font-weight:600;border-radius:10px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all 0.15s;text-align:center;}
+.sci-btn:active{background:rgba(0,212,170,0.2);}
+
+.mem-row{display:flex;gap:7px;margin-bottom:14px;}
+.mem-btn{flex:1;padding:9px;border:1px solid rgba(255,170,0,0.2);background:rgba(255,170,0,0.06);color:#ffaa00;font-size:11px;font-weight:700;border-radius:10px;cursor:pointer;font-family:'Outfit',sans-serif;letter-spacing:1px;}
+.mem-btn:active{background:rgba(255,170,0,0.2);}
+
+/* History */
+.history-section{margin-top:6px;}
+.history-label{font-size:10px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.history-label::after{content:'';flex:1;height:1px;background:var(--border);}
+.history-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer;transition:all 0.2s;}
+.history-item:active{background:var(--surface2);}
+.history-expr{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3);margin-bottom:4px;}
+.history-result{font-family:'JetBrains Mono',monospace;font-size:16px;color:var(--accent);font-weight:600;}
+
+/* AI Solver Tab */
+.solver-hero{text-align:center;padding:24px 16px 20px;position:relative;}
+.solver-title{font-size:26px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.2;margin-bottom:6px;}
+.solver-sub{font-size:13px;color:var(--text2);line-height:1.5;}
+
+.input-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px;position:relative;}
+.input-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent2),transparent);}
+.input-label{font-size:10px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.input-label span{width:6px;height:6px;background:var(--accent2);border-radius:50%;display:inline-block;}
+.math-textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;color:var(--text);font-size:15px;font-family:'Outfit',sans-serif;resize:none;outline:none;transition:border-color 0.2s;min-height:100px;line-height:1.6;}
+.math-textarea:focus{border-color:var(--accent2);}
+.math-textarea::placeholder{color:var(--text3);}
+
+.example-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;}
+.chip{padding:6px 12px;background:rgba(138,92,255,0.1);border:1px solid rgba(138,92,255,0.2);border-radius:20px;font-size:11px;color:var(--accent);cursor:pointer;font-family:'JetBrains Mono',monospace;transition:all 0.2s;white-space:nowrap;}
+.chip:active{background:rgba(138,92,255,0.25);}
+
+.solve-btn{width:100%;padding:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:var(--radius-sm);color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;letter-spacing:0.5px;box-shadow:0 6px 24px var(--glow);transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:14px;}
+.solve-btn:active{transform:scale(0.98);}
+.solve-btn:disabled{opacity:0.6;cursor:not-allowed;}
+
+/* AI Result */
+.result-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:14px;}
+.result-header{padding:14px 16px;background:linear-gradient(135deg,rgba(138,92,255,0.1),rgba(255,107,157,0.05));border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.result-header-icon{width:30px;height:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.result-header-text{font-size:13px;font-weight:700;color:var(--text);letter-spacing:0.5px;}
+.result-header-sub{font-size:10px;color:var(--text3);}
+.result-body{padding:16px;}
+
+.answer-box{background:linear-gradient(135deg,rgba(0,212,170,0.08),rgba(138,92,255,0.05));border:1px solid rgba(0,212,170,0.2);border-radius:var(--radius-sm);padding:14px;margin-bottom:14px;}
+.answer-label{font-size:9px;color:var(--accent3);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+.answer-value{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--accent3);word-break:break-all;}
+
+.steps-container{space-y:8px;}
+.step-item{display:flex;gap:12px;margin-bottom:12px;align-items:flex-start;}
+.step-num{width:26px;height:26px;min-width:26px;background:linear-gradient(135deg,var(--accent),#6a3ddd);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;margin-top:1px;}
+.step-content{flex:1;}
+.step-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.step-detail{font-size:12px;color:var(--text2);line-height:1.6;}
+.step-math{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);background:rgba(138,92,255,0.08);padding:6px 10px;border-radius:8px;margin-top:4px;word-break:break-all;}
+
+.insight-box{background:rgba(255,107,157,0.06);border:1px solid rgba(255,107,157,0.15);border-radius:var(--radius-sm);padding:12px;margin-top:12px;}
+.insight-label{font-size:9px;color:var(--accent2);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.insight-text{font-size:12px;color:var(--text2);line-height:1.6;}
+
+/* Loading */
+.loading-state{text-align:center;padding:32px 16px;}
+.loading-ring{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 16px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:13px;color:var(--text2);animation:pulse 1.5s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+
+/* Toast */
+.toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 20px;border-radius:30px;font-size:13px;opacity:0;transition:all 0.3s;z-index:100;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* Bottom nav */
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(8,8,16,0.95);border-top:1px solid var(--border);padding:10px 24px 24px;display:flex;justify-content:space-around;z-index:20;backdrop-filter:blur(20px);}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:6px 16px;border-radius:16px;transition:all 0.2s;border:none;background:transparent;}
+.nav-item.active{background:rgba(138,92,255,0.12);}
+.nav-icon{font-size:22px;}
+.nav-label{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:0.5px;}
+.nav-item.active .nav-label{color:var(--accent);}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(138,92,255,0.3);border-radius:2px;}
+
+/* Fade in */
+.fade-in{animation:fadeIn 0.4s ease-out;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+.section-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(138,92,255,0.1);border:1px solid rgba(138,92,255,0.2);border-radius:20px;padding:4px 12px;font-size:10px;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px;}
+
+/* Divider */
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:16px 0;}
+</style>
+</head>
+<body>
+
+<div class="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🧮</div>
+    <div>
+      <div class="logo-text">MathAI</div>
+      <div class="logo-sub">NSC 2026</div>
+    </div>
+  </div>
+  <div class="tab-switch">
+    <button class="tab-btn active" id="tabCalc" onclick="switchTab('calc')">คำนวณ</button>
+    <button class="tab-btn" id="tabSolver" onclick="switchTab('solver')">AI Solver</button>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main" id="mainContent">
+
+  <!-- CALCULATOR TAB -->
+  <div id="calcTab">
+    <!-- Scientific toggle -->
+    <div style="display:flex;gap:8px;margin-bottom:12px;">
+      <button onclick="toggleSci()" id="sciToggle" style="flex:1;padding:9px;background:rgba(0,212,170,0.06);border:1px solid rgba(0,212,170,0.2);color:var(--accent3);border-radius:12px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;letter-spacing:1px;">⚗️ Scientific</button>
+      <button onclick="toggleHistory()" id="histToggle" style="flex:1;padding:9px;background:rgba(138,92,255,0.06);border:1px solid rgba(138,92,255,0.2);color:var(--accent);border-radius:12px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;letter-spacing:1px;">📜 History</button>
+    </div>
+
+    <!-- Display -->
+    <div class="calc-display">
+      <div class="calc-expr" id="calcExpr"></div>
+      <div class="calc-number" id="calcDisplay">0</div>
+      <div class="calc-memory" id="calcMem"></div>
+    </div>
+
+    <!-- Scientific Panel -->
+    <div class="sci-panel" id="sciPanel" style="display:none;">
+      <div class="sci-label">Scientific Functions</div>
+      <div class="sci-grid" id="sciGrid"></div>
+    </div>
+
+    <!-- Memory row -->
+    <div class="mem-row">
+      <button class="mem-btn" onclick="memOp('MC')">MC</button>
+      <button class="mem-btn" onclick="memOp('MR')">MR</button>
+      <button class="mem-btn" onclick="memOp('M+')">M+</button>
+      <button class="mem-btn" onclick="memOp('M−')">M−</button>
+    </div>
+
+    <!-- Buttons -->
+    <div class="btn-grid" id="calcBtns"></div>
+
+    <!-- History -->
+    <div id="historyPanel" style="display:none;">
+      <div class="divider"></div>
+      <div class="history-section">
+        <div class="history-label">ประวัติการคำนวณ</div>
+        <div id="historyList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOLVER TAB -->
+  <div id="solverTab" style="display:none;" class="fade-in">
+    <div class="solver-hero">
+      <div class="section-badge">✨ Powered by Claude AI</div>
+      <div class="solver-title">แก้โจทย์คณิตศาสตร์<br/>ด้วย AI</div>
+      <div class="solver-sub">พิมพ์โจทย์ปัญหาหรือสมการ<br/>AI จะแสดงคำตอบพร้อมวิธีคิดทีละขั้นตอน</div>
+    </div>
+
+    <div class="input-card">
+      <div class="input-label"><span></span>พิมพ์โจทย์ของคุณ</div>
+      <textarea class="math-textarea" id="mathInput" placeholder="เช่น: แก้สมการ 2x² + 5x - 3 = 0&#10;หรือ: คิดดอกเบี้ยทบต้น 10% ต่อปี เงินต้น 5000 บาท 3 ปี&#10;หรือ: หาค่า sin(30°) + cos(60°)" rows="4"></textarea>
+      <div class="example-chips" id="exampleChips"></div>
+    </div>
+
+    <button class="solve-btn" id="solveBtn" onclick="solveWithAI()">
+      <span id="solveIcon">🔮</span>
+      <span id="solveBtnText">แก้โจทย์ด้วย AI</span>
+    </button>
+
+    <div id="aiResult"></div>
+  </div>
+
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <button class="nav-item active" id="navCalc" onclick="switchTab('calc')">
+    <span class="nav-icon">🧮</span>
+    <span class="nav-label">คำนวณ</span>
+  </button>
+  <button class="nav-item" id="navSolver" onclick="switchTab('solver')">
+    <span class="nav-icon">🤖</span>
+    <span class="nav-label">AI Solver</span>
+  </button>
+  <button class="nav-item" id="navHistory" onclick="showHistoryTab()">
+    <span class="nav-icon">📜</span>
+    <span class="nav-label">ประวัติ</span>
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== STATE ==========
+let display = '0', expression = '', memory = 0, history = [], justCalc = false;
+let sciVisible = false, histVisible = false;
+
+// ========== CALC BUTTONS ==========
+const mainBtns = [
+  {l:'C',t:'clear'},{l:'±',t:'fn'},{l:'%',t:'fn'},{l:'÷',t:'op'},
+  {l:'7',t:'num'},{l:'8',t:'num'},{l:'9',t:'num'},{l:'×',t:'op'},
+  {l:'4',t:'num'},{l:'5',t:'num'},{l:'6',t:'num'},{l:'−',t:'op'},
+  {l:'1',t:'num'},{l:'2',t:'num'},{l:'3',t:'num'},{l:'+',t:'op'},
+  {l:'0',t:'num',wide:true},{l:'.',t:'num'},{l:'⌫',t:'fn'},{l:'=',t:'eq'},
+];
+
+const sciBtns = [
+  'sin','cos','tan','π','√','x²','xʸ','e',
+  'log','ln','(',')', '!','1/x','abs','EXP'
+];
+
+const examples = [
+  '2x² + 5x - 3 = 0','∫ x² dx','log₂(128)','หาพื้นที่สามเหลี่ยม ฐาน=6 สูง=4',
+  'ดอกเบี้ยทบต้น 5% 10ปี เงินต้น 10000','หาด้านตรงข้ามมุมฉาก ฐาน=3 สูง=4'
+];
+
+// ========== RENDER BUTTONS ==========
+function renderBtns() {
+  const grid = document.getElementById('calcBtns');
+  grid.innerHTML = '';
+  mainBtns.forEach(b => {
+    const btn = document.createElement('button');
+    btn.className = `calc-btn ${b.t}${b.wide?' zero':''}`;
+    btn.textContent = b.l;
+    btn.onclick = () => handleCalc(b.l);
+    if(b.wide) btn.style.gridColumn = 'span 2';
+    grid.appendChild(btn);
+  });
+
+  const sg = document.getElementById('sciGrid');
+  sg.innerHTML = '';
+  sciBtns.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'sci-btn';
+    btn.textContent = s;
+    btn.onclick = () => handleSci(s);
+    sg.appendChild(btn);
+  });
+
+  const chips = document.getElementById('exampleChips');
+  chips.innerHTML = '';
+  examples.forEach(e => {
+    const c = document.createElement('div');
+    c.className = 'chip';
+    c.textContent = e;
+    c.onclick = () => { document.getElementById('mathInput').value = e; };
+    chips.appendChild(c);
+  });
+}
+
+// ========== CALC LOGIC ==========
+function factorial(n){if(n<0)return NaN;if(n<=1)return 1;if(n>170)return Infinity;let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+
+function safeEval(expr){
+  try{
+    let e = expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-')
+      .replace(/π/g,Math.PI).replace(/e(?![0-9\+])/g,Math.E);
+    return Function('"use strict";return ('+e+')')();
+  }catch{return 'Error';}
+}
+
+function updateDisplay(){
+  const d = document.getElementById('calcDisplay');
+  const disp = display.length > 12 ? parseFloat(display).toExponential(5) : display;
+  d.textContent = disp;
+  d.className = 'calc-number' + (disp.length > 10 ? ' small' : '');
+  document.getElementById('calcExpr').textContent = expression || '';
+  document.getElementById('calcMem').textContent = memory !== 0 ? `M = ${memory}` : '';
+}
+
+function handleCalc(btn){
+  switch(btn){
+    case 'C': display='0';expression='';justCalc=false;break;
+    case '⌫':
+      display = display.length>1 ? display.slice(0,-1) : '0';
+      expression = expression.length>1 ? expression.slice(0,-1) : '';
+      break;
+    case '±': display = String(parseFloat(display)*-1); break;
+    case '%': display = String(parseFloat(display)/100); expression = `(${expression})/100`; break;
+    case '=':
+      const res = safeEval(expression||display);
+      const entry = {expr:expression,result:res,time:new Date().toLocaleTimeString('th')};
+      history.unshift(entry);
+      if(history.length>50) history.pop();
+      display = String(res);
+      expression = String(res);
+      justCalc = true;
+      renderHistory();
+      break;
+    case '÷': case '×': case '−': case '+':
+      expression += btn; display = display; justCalc=false;
+      updateDisplay(); return;
+    case '.':
+      if(!display.includes('.')){display+='.';expression+='.';}
+      break;
+    default:
+      if(justCalc && !isNaN(btn)){display=btn;expression=btn;justCalc=false;}
+      else{
+        if(display==='0'&&btn!=='.'){display=btn;}else{if(display.length<18)display+=btn;}
+        expression += btn;
+      }
+  }
+  updateDisplay();
+}
+
+function handleSci(fn){
+  const v = parseFloat(display);
+  switch(fn){
+    case 'sin': display=String(Math.sin(v*Math.PI/180));expression=`sin(${display}°)`;break;
+    case 'cos': display=String(Math.cos(v*Math.PI/180));expression=`cos(${display}°)`;break;
+    case 'tan': display=String(Math.tan(v*Math.PI/180));expression=`tan(${display}°)`;break;
+    case 'π': display=String(Math.PI);expression=String(Math.PI);break;
+    case '√': display=String(Math.sqrt(v));expression=`√(${v})`;break;
+    case 'x²': display=String(Math.pow(v,2));expression=`(${v})²`;break;
+    case 'xʸ': expression=display+'**';display='0';updateDisplay();return;
+    case 'e': display=String(Math.E);expression=String(Math.E);break;
+    case 'log': display=String(Math.log10(v));expression=`log(${v})`;break;
+    case 'ln': display=String(Math.log(v));expression=`ln(${v})`;break;
+    case '(': expression+='(';updateDisplay();return;
+    case ')': expression+=')';updateDisplay();return;
+    case '!': display=String(factorial(parseInt(v)));expression=`${v}!`;break;
+    case '1/x': display=String(1/v);expression=`1/(${v})`;break;
+    case 'abs': display=String(Math.abs(v));expression=`|${v}|`;break;
+    case 'EXP': expression+=display+'e+';display='0';updateDisplay();return;
+  }
+  justCalc=true;
+  updateDisplay();
+}
+
+function memOp(op){
+  if(op==='MC') memory=0;
+  else if(op==='MR'){display=String(memory);expression=String(memory);}
+  else if(op==='M+') memory+=parseFloat(display);
+  else if(op==='M−') memory-=parseFloat(display);
+  updateDisplay();
+}
+
+function toggleSci(){
+  sciVisible=!sciVisible;
+  document.getElementById('sciPanel').style.display = sciVisible?'block':'none';
+  document.getElementById('sciToggle').style.background = sciVisible?'rgba(0,212,170,0.15)':'rgba(0,212,170,0.06)';
+}
+
+function toggleHistory(){
+  histVisible=!histVisible;
+  document.getElementById('historyPanel').style.display = histVisible?'block':'none';
+  document.getElementById('histToggle').style.background = histVisible?'rgba(138,92,255,0.15)':'rgba(138,92,255,0.06)';
+}
+
+function renderHistory(){
+  const list = document.getElementById('historyList');
+  if(!list) return;
+  list.innerHTML = history.length===0
+    ? '<div style="color:var(--text3);font-size:12px;text-align:center;padding:16px;">ยังไม่มีประวัติ</div>'
+    : history.map((h,i)=>`
+      <div class="history-item" onclick="loadHistory(${i})">
+        <div class="history-expr">${h.expr} · ${h.time}</div>
+        <div class="history-result">= ${h.result}</div>
+      </div>`).join('');
+}
+
+function loadHistory(i){
+  display = String(history[i].result);
+  expression = String(history[i].result);
+  justCalc = true;
+  updateDisplay();
+  switchTab('calc');
+  showToast('โหลดค่า ' + history[i].result + ' แล้ว');
+}
+
+// ========== TAB SWITCHING ==========
+function switchTab(tab){
+  document.getElementById('calcTab').style.display = tab==='calc'?'block':'none';
+  document.getElementById('solverTab').style.display = tab==='solver'?'block':'none';
+  ['Calc','Solver','History'].forEach(t=>{
+    document.getElementById('tab'+t)?.classList.remove('active');
+    document.getElementById('nav'+t)?.classList.remove('active');
+  });
+  if(tab==='calc'){
+    document.getElementById('tabCalc').classList.add('active');
+    document.getElementById('navCalc').classList.add('active');
+  } else {
+    document.getElementById('tabSolver').classList.add('active');
+    document.getElementById('navSolver').classList.add('active');
+    document.getElementById('solverTab').classList.add('fade-in');
+  }
+  document.getElementById('mainContent').scrollTop = 0;
+}
+
+function showHistoryTab(){
+  switchTab('calc');
+  if(!histVisible) toggleHistory();
+  document.getElementById('navHistory').classList.add('active');
+  document.getElementById('navCalc').classList.remove('active');
+  setTimeout(()=>document.getElementById('historyPanel').scrollIntoView({behavior:'smooth'}),100);
+}
+
+// ========== AI SOLVER ==========
+async function solveWithAI(){
+  const input = document.getElementById('mathInput').value.trim();
+  if(!input){showToast('กรุณาพิมพ์โจทย์ก่อน');return;}
+
+  const btn = document.getElementById('solveBtn');
+  btn.disabled = true;
+  document.getElementById('solveIcon').textContent = '⏳';
+  document.getElementById('solveBtnText').textContent = 'AI กำลังคิด...';
+
+  document.getElementById('aiResult').innerHTML = `
+    <div class="loading-state">
+      <div class="loading-ring"></div>
+      <div class="loading-text">Claude AI กำลังวิเคราะห์โจทย์...</div>
+    </div>`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        messages:[{
+          role:'user',
+          content:`คุณเป็นอาจารย์สอนคณิตศาสตร์ที่เก่งมาก ช่วยแก้โจทย์ต่อไปนี้และอธิบายวิธีคิดทีละขั้นตอนอย่างละเอียด
+
+โจทย์: ${input}
+
+ตอบในรูปแบบ JSON เท่านั้น ไม่ต้องมี markdown backticks ไม่มีข้อความอื่น โดยมีโครงสร้างดังนี้:
+{
+  "answer": "คำตอบสุดท้าย",
+  "topic": "หัวข้อคณิตศาสตร์",
+  "steps": [
+    {"title": "ชื่อขั้นตอน", "detail": "คำอธิบาย", "math": "สูตรหรือการคำนวณ (ถ้ามี)"}
+  ],
+  "insight": "ข้อสังเกตหรือความรู้เพิ่มเติมที่น่าสนใจเกี่ยวกับโจทย์นี้",
+  "difficulty": "ง่าย/ปานกลาง/ยาก"
+}`
+        }]
+      })
+    });
+    const data = await res.json();
+    const text = (data.content||[]).map(c=>c.text||'').join('');
+    let parsed;
+    try{parsed = JSON.parse(text.replace(/```json|```/g,'').trim());}
+    catch{
+      parsed = {
+        answer: text.substring(0,200),
+        topic: 'คณิตศาสตร์',
+        steps:[{title:'คำตอบ',detail:text,math:''}],
+        insight:'',
+        difficulty:'ปานกลาง'
+      };
+    }
+    renderAIResult(parsed, input);
+  } catch(err){
+    document.getElementById('aiResult').innerHTML = `
+      <div class="result-card fade-in">
+        <div class="result-body" style="color:var(--accent2);text-align:center;padding:24px;">
+          ❌ เกิดข้อผิดพลาด กรุณาลองใหม่
+        </div>
+      </div>`;
+  }
+
+  btn.disabled = false;
+  document.getElementById('solveIcon').textContent = '🔮';
+  document.getElementById('solveBtnText').textContent = 'แก้โจทย์ด้วย AI';
+}
+
+function renderAIResult(data, input){
+  const diffColor = data.difficulty==='ง่าย'?'#00d4aa':data.difficulty==='ยาก'?'#ff6b6b':'#ffaa00';
+  const stepsHTML = (data.steps||[]).map((s,i)=>`
+    <div class="step-item">
+      <div class="step-num">${i+1}</div>
+      <div class="step-content">
+        <div class="step-title">${s.title}</div>
+        <div class="step-detail">${s.detail}</div>
+        ${s.math?`<div class="step-math">${s.math}</div>`:''}
+      </div>
+    </div>`).join('');
+
+  document.getElementById('aiResult').innerHTML = `
+    <div class="result-card fade-in">
+      <div class="result-header">
+        <div class="result-header-icon">🤖</div>
+        <div>
+          <div class="result-header-text">${data.topic||'คณิตศาสตร์'}</div>
+          <div class="result-header-sub" style="color:${diffColor}">ระดับ: ${data.difficulty||'ปานกลาง'}</div>
+        </div>
+      </div>
+      <div class="result-body">
+        <div class="answer-box">
+          <div class="answer-label">✅ คำตอบ</div>
+          <div class="answer-value">${data.answer}</div>
+        </div>
+        <div class="section-badge" style="margin-bottom:14px;">📝 วิธีคิดทีละขั้นตอน</div>
+        <div class="steps-container">${stepsHTML}</div>
+        ${data.insight?`
+        <div class="insight-box">
+          <div class="insight-label">💡 ความรู้เพิ่มเติม</div>
+          <div class="insight-text">${data.insight}</div>
+        </div>`:''}
+        <div style="margin-top:14px;display:flex;gap:8px;">
+          <button onclick="document.getElementById('mathInput').value='${input.replace(/'/g,"\\'")}';switchTab('solver')" style="flex:1;padding:10px;background:rgba(138,92,255,0.08);border:1px solid rgba(138,92,255,0.2);color:var(--accent);border-radius:12px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;">แก้ใหม่</button>
+          <button onclick="copyResult('${data.answer.replace(/'/g,"\\'")}','${(data.steps||[]).map(s=>s.title+': '+s.detail).join(' | ').replace(/'/g,"\\'")}')" style="flex:1;padding:10px;background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.2);color:var(--accent3);border-radius:12px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;">📋 คัดลอก</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function copyResult(answer, steps){
+  navigator.clipboard?.writeText(`คำตอบ: ${answer}\n\nวิธีคิด: ${steps}`)
+    .then(()=>showToast('คัดลอกแล้ว!'));
+}
+
+// ========== TOAST ==========
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+// ========== KEYBOARD ==========
+document.addEventListener('keydown', e=>{
+  if(document.activeElement.tagName==='TEXTAREA') return;
+  const map={Enter:'=',Backspace:'⌫',Escape:'C','*':'×','/':'÷','-':'−'};
+  const k = map[e.key]||e.key;
+  if([...'0123456789.'].includes(k)||['=','⌫','C','÷','×','−','+'].includes(k)){
+    handleCalc(k);
+  }
+});
+
+// ========== INIT ==========
+renderBtns();
+updateDisplay();
+renderHistory();
+</script>
+</body>
+</html>
